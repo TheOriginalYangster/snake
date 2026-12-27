@@ -1,0 +1,8 @@
+# Build output
+build/
+a.out
+*.o
+*.dSYM/
+
+# macOS
+.DS_Store

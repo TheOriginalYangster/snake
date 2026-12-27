@@ -1,0 +1,81 @@
+#import <Cocoa/Cocoa.h>
+#include <stdbool.h>
+#import <QuartzCore/QuartzCore.h>
+#include "renderer/renderer.h"
+
+static bool running = true;
+
+static uint32_t pixels[SCREEN_WIDTH * SCREEN_HEIGHT];
+
+static void show_pixels(CALayer *layer) {
+    CGColorSpaceRef colors = CGColorSpaceCreateDeviceRGB();
+    CGContextRef context = CGBitmapContextCreate(
+        pixels, SCREEN_WIDTH, SCREEN_HEIGHT, 8, SCREEN_WIDTH * 4, colors,
+        (uint32_t)kCGImageAlphaNoneSkipFirst | (uint32_t)kCGBitmapByteOrder32Little);
+    CGImageRef image = CGBitmapContextCreateImage(context);
+    [CATransaction setDisableActions:YES]; // no cross-fade between frames
+    [layer setContents:(id)image];
+    CGImageRelease(image);
+    CGContextRelease(context);
+    CGColorSpaceRelease(colors);
+}
+
+@interface WindowDelegate : NSObject <NSWindowDelegate>
+@end
+
+@implementation WindowDelegate
+- (void)windowWillClose:(NSNotification *)notification {
+    (void)notification; // unused, this silences the warning
+    running = false;
+}
+@end
+
+int main(void) {
+    CALayer *layer; // declared out here so the game loop can see it
+
+    @autoreleasepool {
+        [NSApplication sharedApplication];
+        [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
+
+        NSWindow *window = [[NSWindow alloc]
+            initWithContentRect:NSMakeRect(0, 0, SCREEN_WIDTH * 3, SCREEN_HEIGHT * 3)
+                      styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable
+                        backing:NSBackingStoreBuffered
+                          defer:NO];
+        [window setReleasedWhenClosed:NO];
+        [window setTitle:@"Snake"];
+        [window setDelegate:[[WindowDelegate alloc] init]];
+        layer = [CALayer layer];
+        [layer setMagnificationFilter:kCAFilterNearest]; // sharp pixels, no blur
+        [[window contentView] setLayer:layer];
+        [[window contentView] setWantsLayer:YES];
+
+        update_game_display(pixels);
+        show_pixels(layer);
+        [window center];
+        [window makeKeyAndOrderFront:nil];
+
+        [NSApp finishLaunching];
+        [NSApp activateIgnoringOtherApps:YES];
+    }
+
+    double next_tick = CFAbsoluteTimeGetCurrent() + TICK_SECONDS;
+    while (running) {
+        @autoreleasepool {
+            NSEvent *event = [NSApp nextEventMatchingMask:NSEventMaskAny
+                                                untilDate:[NSDate dateWithTimeIntervalSinceReferenceDate:next_tick]
+                                                   inMode:NSDefaultRunLoopMode
+                                                  dequeue:YES];
+            if (event) [NSApp sendEvent:event];
+
+            double now = CFAbsoluteTimeGetCurrent();
+            if (now >= next_tick) {
+                next_tick = now + TICK_SECONDS;
+                // update the game here.
+                update_game_display(pixels);
+                show_pixels(layer);
+            }
+        }
+    }
+    return 0;
+}
