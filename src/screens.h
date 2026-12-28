@@ -1,44 +1,8 @@
 #pragma once
-#include "game.h"
+#include <stdint.h>
 
-// Full-screen pictures, one character per grid cell: '#' is filled, '.' is empty.
-// Read a cell with map[y][x]: the row comes first.
-// Each row is GRID_SIZE + 1 long to fit the '\0' that ends every C string.
+// Animated full-screen pictures for the end of the game.
+// Pass a frame number that goes up by one per call, at about 30 calls a second.
 
-static const char WIN_SCREEN[GRID_SIZE][GRID_SIZE + 1] = {
-    "................",
-    "................",
-    "..#.#.###.#.#...",
-    "..#.#.#.#.#.#...",
-    "...#..#.#.#.#...",
-    "...#..#.#.#.#...",
-    "...#..###.###...",
-    "................",
-    "................",
-    ".#...#.###.#..#.",
-    ".#...#..#..##.#.",
-    ".#.#.#..#..#.##.",
-    ".#.#.#..#..#..#.",
-    "..#.#..###.#..#.",
-    "................",
-    "................",
-};
-
-static const char LOSE_SCREEN[GRID_SIZE][GRID_SIZE + 1] = {
-    "................",
-    "................",
-    "..#.#.###.#.#...",
-    "..#.#.#.#.#.#...",
-    "...#..#.#.#.#...",
-    "...#..#.#.#.#...",
-    "...#..###.###...",
-    "................",
-    "................",
-    "#...###.###.###.",
-    "#...#.#.#...#...",
-    "#...#.#.###.###.",
-    "#...#.#...#.#...",
-    "###.###.###.###.",
-    "................",
-    "................",
-};
+void draw_win_screen(int frame, uint32_t *pixels);
+void draw_lose_screen(int frame, uint32_t *pixels);

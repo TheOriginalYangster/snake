@@ -82,7 +82,8 @@ static int check_for_cell_collisison(Cell cell_1, Cell cell_2) {
  * This makes the snake one cell longer. Call remove_tail() afterwards to move
  * without growing.
  *
- * Doesn't check whether the snake hits itself or fills the grid.
+ * If the snake would hit itself, sets game_state to 2 (lost) and doesn't move.
+ * Doesn't check whether the snake fills the grid.
  *
  * @param snake    The snake to change in place. Must not be NULL.
  * @param moveType 0 = up, 1 = down, 2 = left, 3 = right. For any other value,
@@ -107,8 +108,8 @@ void add_head(Snake *snake, int moveType) {
         }
     }
 
-    // Check for collision.  Skip head + neck.
-    for (int i = 2; i < snake->size; i ++) {
+    // Check for collision.  Skip head + neck, and the tail since it's about to move away.
+    for (int i = 2; i < snake->size - 1; i ++) {
         Cell snake_body_part = snake->points[warp(snake->head - i, GRID_SIZE * GRID_SIZE)];
         if (check_for_cell_collisison(snake_body_part, new_head) == 1) {
             game_state = 2;
@@ -123,7 +124,6 @@ void add_head(Snake *snake, int moveType) {
     snake->head = warp(snake->head, GRID_SIZE * GRID_SIZE);
     snake->points[snake->head] = new_head;
     snake->size += 1;
-    // should check for win here...
 }
 
 /**
@@ -198,29 +198,6 @@ void draw_game_circle(int x, int y, uint32_t *pixels) {
     }
 }
 
-/**
- * Draw a full-screen picture in white. The background flashes between the
- * given color and black, switching every tick.
- *
- * @param screen A picture from screens.h, such as WIN_SCREEN.
- * @param color  Background color to flash.
- * @param pixels pointer to array of pixels
- */
-void draw_end_screen(const char screen[GRID_SIZE][GRID_SIZE + 1], uint32_t color, uint32_t *pixels) {
-    uint32_t background = (tick % 2 == 0) ? color : BLACK;
-    for (int i = 0; i < (SCREEN_HEIGHT * SCREEN_WIDTH); i ++) {
-        pixels[i] = background;
-    }
-
-    for (int y = 0; y < GRID_SIZE; y ++) {
-        for (int x = 0; x < GRID_SIZE; x ++) {
-            if (screen[y][x] == '#') {
-                draw_game_square(x, y, pixels);
-            }
-        }
-    }
-}
-
 // ---- Game loop ----
 
 Cell food_position = {3, 3};
@@ -250,6 +227,7 @@ void generate_random_food_location(Snake *snake) {
 
 void update_game_display(uint32_t *pixels, Snake *snake, int direction_input) {
 
+    
     // First, clear the old image.
     for (int i = 0; i < (SCREEN_HEIGHT * SCREEN_WIDTH); i ++) {
         pixels[i] = BLACK;
@@ -260,11 +238,11 @@ void update_game_display(uint32_t *pixels, Snake *snake, int direction_input) {
 
     // Check for game over and early return.
     if (game_state == 1) {
-        draw_end_screen(WIN_SCREEN, GREEN, pixels);
+        draw_win_screen(tick, pixels);
         tick ++;
         return;
     } else if (game_state == 2) {
-        draw_end_screen(LOSE_SCREEN, RED, pixels);
+        draw_lose_screen(tick, pixels);
         tick ++;
         return;
     }
@@ -274,13 +252,17 @@ void update_game_display(uint32_t *pixels, Snake *snake, int direction_input) {
     // If it ate, keep the tail so it grows. Otherwise drop the tail.
     Cell head = snake->points[snake->head];
     if (head.x == food_position.x && head.y == food_position.y) {
-        generate_random_food_location(snake);
+        if (snake->size == GRID_SIZE * GRID_SIZE) {
+            game_state = 1; // Grid is full, so there's nowhere left for food
+        } else {
+            generate_random_food_location(snake);
+        }
     } else {
         remove_tail(snake);
     }
     
     // Draw the snake
-    for (int i = 0; i < snake->size - 1; i ++) {
+    for (int i = 0; i < snake->size; i ++) {
         // Calculate the index
         int index = snake->head + (GRID_SIZE * GRID_SIZE);
         index -= i;

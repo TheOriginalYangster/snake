@@ -4,11 +4,10 @@
 #define SCREEN_WIDTH 176
 #define SCREEN_HEIGHT 176
 #define TICK_SECONDS 0.4
+#define END_SCREEN_TICK_SECONDS (1.0 / 30) // Faster, so the animation is smooth
 
 #define WHITE 0xFFFFFF
 #define BLACK 0x000000
-#define RED 0xCC0000
-#define GREEN 0x00AA00
 
 /** Number of cells along each side of the square grid. */
 #define GRID_SIZE 16
@@ -33,6 +32,9 @@ typedef struct {
     int size;         
     Cell points[GRID_SIZE * GRID_SIZE]; 
 } Snake;
+
+/** 0 = running, 1 = won, 2 = lost. Defined in game.c. */
+extern int game_state;
 
 Snake create_snake(void);
 void update_game_display(uint32_t *pixels, Snake *snake, int direction_input);

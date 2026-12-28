@@ -86,9 +86,9 @@ int main(void) {
 
             double now = CFAbsoluteTimeGetCurrent();
             if (now >= next_tick) {
-                next_tick = now + TICK_SECONDS;
                 // update the game here.
                 update_game_display(pixels, &snake, direction);
+                next_tick = now + (game_state == 0 ? TICK_SECONDS : END_SCREEN_TICK_SECONDS);
                 show_pixels(layer);
             }
         }

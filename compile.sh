@@ -14,6 +14,7 @@ else
         -framework QuartzCore \
         src/mac_main.m \
         src/game.c \
+        src/screens.c \
         -o build/snake
     ./build/snake
 fi
