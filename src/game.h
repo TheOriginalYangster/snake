@@ -7,6 +7,8 @@
 
 #define WHITE 0xFFFFFF
 #define BLACK 0x000000
+#define RED 0xCC0000
+#define GREEN 0x00AA00
 
 /** Number of cells along each side of the square grid. */
 #define GRID_SIZE 16

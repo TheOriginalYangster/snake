@@ -1,11 +1,14 @@
 #include <assert.h>
 #include <math.h>
-#include <stdbool.h>
+#include <stdio.h>
 #include <stdlib.h>
-#include <time.h>
 #include "game.h"
+#include "screens.h"
 
-
+/**
+ * 0 = running, 1 = won, 2 = lost
+ */
+int game_state = 0;
 
 int tick = 0;
 int initialized = 0;
@@ -62,6 +65,17 @@ static Cell move_cell_position(Cell cell, int moveType) {
 
     return cell;
 }
+
+/**
+ * Checks if two cells are the same.
+ * @returns 0 for ok, 1 for collisison.
+ */
+static int check_for_cell_collisison(Cell cell_1, Cell cell_2) {
+    if (cell_1.x == cell_2.x && cell_1.y == cell_2.y) {
+        return 1;
+    }
+    return 0;
+}
 /**
  * Add a new head one cell over, wrapping around the edges of the grid.
  *
@@ -75,6 +89,7 @@ static Cell move_cell_position(Cell cell, int moveType) {
  *                 the new head lands on the same cell as the old one.
  */
 void add_head(Snake *snake, int moveType) {
+    assert(game_state == 0);
     
     // Get old head's position
     Cell currentHead = snake->points[snake->head];
@@ -86,9 +101,18 @@ void add_head(Snake *snake, int moveType) {
     // Snake can't do a 180
     if (snake->size > 1) {
         assert(prevMove > -1);
-        if (new_head.x == currentNeck.x && new_head.y == currentNeck.y) {
+        if (check_for_cell_collisison(currentNeck, new_head) == 1) {
             moveType = prevMove;
             new_head = move_cell_position(currentHead, moveType);
+        }
+    }
+
+    // Check for collision.  Skip head + neck.
+    for (int i = 2; i < snake->size; i ++) {
+        Cell snake_body_part = snake->points[warp(snake->head - i, GRID_SIZE * GRID_SIZE)];
+        if (check_for_cell_collisison(snake_body_part, new_head) == 1) {
+            game_state = 2;
+            return;
         }
     }
 
@@ -174,6 +198,29 @@ void draw_game_circle(int x, int y, uint32_t *pixels) {
     }
 }
 
+/**
+ * Draw a full-screen picture in white. The background flashes between the
+ * given color and black, switching every tick.
+ *
+ * @param screen A picture from screens.h, such as WIN_SCREEN.
+ * @param color  Background color to flash.
+ * @param pixels pointer to array of pixels
+ */
+void draw_end_screen(const char screen[GRID_SIZE][GRID_SIZE + 1], uint32_t color, uint32_t *pixels) {
+    uint32_t background = (tick % 2 == 0) ? color : BLACK;
+    for (int i = 0; i < (SCREEN_HEIGHT * SCREEN_WIDTH); i ++) {
+        pixels[i] = background;
+    }
+
+    for (int y = 0; y < GRID_SIZE; y ++) {
+        for (int x = 0; x < GRID_SIZE; x ++) {
+            if (screen[y][x] == '#') {
+                draw_game_square(x, y, pixels);
+            }
+        }
+    }
+}
+
 // ---- Game loop ----
 
 Cell food_position = {3, 3};
@@ -207,9 +254,22 @@ void update_game_display(uint32_t *pixels, Snake *snake, int direction_input) {
     for (int i = 0; i < (SCREEN_HEIGHT * SCREEN_WIDTH); i ++) {
         pixels[i] = BLACK;
     }
+    if (game_state == 0) {
+        add_head(snake, direction_input);
+    }
 
-    // TODO: check for collision.
-    add_head(snake, direction_input);
+    // Check for game over and early return.
+    if (game_state == 1) {
+        draw_end_screen(WIN_SCREEN, GREEN, pixels);
+        tick ++;
+        return;
+    } else if (game_state == 2) {
+        draw_end_screen(LOSE_SCREEN, RED, pixels);
+        tick ++;
+        return;
+    }
+
+
 
     // If it ate, keep the tail so it grows. Otherwise drop the tail.
     Cell head = snake->points[snake->head];
