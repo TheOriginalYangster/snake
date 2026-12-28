@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snake</title>
+<style>
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background: #181818;
+    color: #aaa;
+    font: 14px ui-monospace, Menlo, monospace;
+  }
+  canvas {
+    width: min(528px, 94vw);
+    image-rendering: pixelated; /* sharp pixels, no blur */
+    outline: 1px solid #444;
+  }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+<canvas id="screen" width="176" height="176"></canvas>
+<div>Arrow keys to move. Refresh to restart. <a href="https://github.com/TheOriginalYangster/snake">Code</a></div>
+
+<script>
+  const canvas = document.getElementById("screen");
+  const context = canvas.getContext("2d");
+  const image = context.createImageData(canvas.width, canvas.height);
+
+  const DIRECTIONS = { ArrowUp: 0, ArrowDown: 1, ArrowLeft: 2, ArrowRight: 3 };
+  let direction = 0;
+
+  addEventListener("keydown", (event) => {
+    if (event.key in DIRECTIONS) {
+      direction = DIRECTIONS[event.key];
+      event.preventDefault(); // don't scroll the page
+    }
+  });
+
+  function showPixels(pixels) {
+    for (let i = 0; i < pixels.length; i++) {
+      // C gives us 0xRRGGBB. The canvas wants separate R, G, B and A bytes.
+      // & 0xFF keeps one byte. Without it, the canvas turns anything over 255 into 255.
+      image.data[i * 4] = (pixels[i] >> 16) & 0xff;
+      image.data[i * 4 + 1] = (pixels[i] >> 8) & 0xff;
+      image.data[i * 4 + 2] = pixels[i] & 0xff;
+      image.data[i * 4 + 3] = 255;
+    }
+    context.putImageData(image, 0, 0);
+  }
+
+  // game.js looks for this object, and calls the function once the C code has loaded.
+  var Module = {
+    onRuntimeInitialized() {
+      // A C pointer arrives as a byte address. HEAPU32 is C's memory as 4-byte numbers.
+      const start = Module._web_start() / 4;
+      const pixels = Module.HEAPU32.subarray(start, start + canvas.width * canvas.height);
+
+      function tick() {
+        const delay = Module._web_tick(direction);
+        showPixels(pixels);
+        setTimeout(tick, delay);
+      }
+      tick();
+    },
+  };
+</script>
+<script src="game.js"></script>
+</body>
+</html>

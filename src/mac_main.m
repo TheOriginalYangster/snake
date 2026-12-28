@@ -1,5 +1,7 @@
 #import <Cocoa/Cocoa.h>
 #include <stdbool.h>
+#include <stdlib.h>
+#include <time.h>
 #import <QuartzCore/QuartzCore.h>
 #include "game.h"
 
@@ -31,6 +33,8 @@ static void show_pixels(CALayer *layer) {
 @end
 
 int main(void) {
+    srand((unsigned)time(NULL)); // Seed once, so the food is different every game
+
     CALayer *layer; // declared out here so the game loop can see it
 
     // Declare game vars

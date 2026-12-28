@@ -206,8 +206,8 @@ Cell food_position = {3, 3};
  * Generates a random location.  Tries until it finds an empty position.
  */
 void generate_random_food_location(Snake *snake) {
-    int x = arc4random_uniform(GRID_SIZE);
-    int y = arc4random_uniform(GRID_SIZE);
+    int x = rand() % GRID_SIZE;
+    int y = rand() % GRID_SIZE;
     food_position = (Cell){ x, y };
 
     // Check for collisions w/ Snake body
