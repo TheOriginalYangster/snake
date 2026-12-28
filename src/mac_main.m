@@ -4,6 +4,7 @@
 #include <time.h>
 #import <QuartzCore/QuartzCore.h>
 #include "game.h"
+#include "pretty.h"
 
 static bool running = true;
 
@@ -32,7 +33,15 @@ static void show_pixels(CALayer *layer) {
 }
 @end
 
-int main(void) {
+// ./snake           retro mode
+// ./snake pretty    pretty mode
+int main(int argc, char **argv) {
+    bool pretty = argc > 1 && strcmp(argv[1], "pretty") == 0;
+    if (argc > 1 && !pretty && strcmp(argv[1], "retro") != 0) {
+        fprintf(stderr, "Usage: %s [retro|pretty]\n", argv[0]);
+        return 1;
+    }
+
     srand((unsigned)time(NULL)); // Seed once, so the food is different every game
 
     CALayer *layer; // declared out here so the game loop can see it
@@ -60,6 +69,9 @@ int main(void) {
         [[window contentView] setWantsLayer:YES];
 
         update_game_display(pixels, &snake, direction);
+        if (pretty) {
+            pretty_draw(pixels, &snake, direction); // Draws over the retro picture
+        }
         show_pixels(layer);
         [window center];
         [window makeKeyAndOrderFront:nil];
@@ -92,6 +104,9 @@ int main(void) {
             if (now >= next_tick) {
                 // update the game here.
                 update_game_display(pixels, &snake, direction);
+                if (pretty) {
+                    pretty_draw(pixels, &snake, direction);
+                }
                 next_tick = now + (game_state == 0 ? TICK_SECONDS : END_SCREEN_TICK_SECONDS);
                 show_pixels(layer);
             }

@@ -22,10 +22,15 @@
     image-rendering: pixelated; /* sharp pixels, no blur */
     outline: 1px solid #444;
   }
+  label { margin: 0 8px; cursor: pointer; }
   a { color: inherit; }
 </style>
 </head>
 <body>
+<div>
+  <label><input type="radio" name="mode" value="0" checked> Retro</label>
+  <label><input type="radio" name="mode" value="1"> Pretty</label>
+</div>
 <canvas id="screen" width="176" height="176"></canvas>
 <div>Arrow keys to move. Refresh to restart. <a href="https://github.com/TheOriginalYangster/snake">Code</a></div>
 
@@ -56,12 +61,27 @@
     context.putImageData(image, 0, 0);
   }
 
+  // The radio values match graphics_mode in web_main.c: 0 = retro, 1 = pretty.
+  const radios = document.querySelectorAll("input[name=mode]");
+  const savedMode = localStorage.getItem("mode");
+
+  for (const radio of radios) {
+    if (radio.value === savedMode) radio.checked = true;
+    radio.addEventListener("change", () => {
+      Module._web_set_mode?.(Number(radio.value)); // ?. in case the C code is still loading
+      localStorage.setItem("mode", radio.value); // so it's still set after a refresh
+    });
+  }
+
   // game.js looks for this object, and calls the function once the C code has loaded.
   var Module = {
     onRuntimeInitialized() {
       // A C pointer arrives as a byte address. HEAPU32 is C's memory as 4-byte numbers.
       const start = Module._web_start() / 4;
       const pixels = Module.HEAPU32.subarray(start, start + canvas.width * canvas.height);
+
+      const selected = document.querySelector("input[name=mode]:checked");
+      Module._web_set_mode(Number(selected.value));
 
       function tick() {
         const delay = Module._web_tick(direction);

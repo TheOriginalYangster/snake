@@ -7,6 +7,7 @@ emcc -std=c11 -Wall -Wextra -O2 \
     src/web_main.c \
     src/game.c \
     src/screens.c \
+    src/pretty.c \
     -sEXPORTED_RUNTIME_METHODS=HEAPU32 \
     -sENVIRONMENT=web \
     -o docs/game.js

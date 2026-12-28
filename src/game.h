@@ -36,5 +36,8 @@ typedef struct {
 /** 0 = running, 1 = won, 2 = lost. Defined in game.c. */
 extern int game_state;
 
+/** Where the food is. Defined in game.c. */
+extern Cell food_position;
+
 Snake create_snake(void);
 void update_game_display(uint32_t *pixels, Snake *snake, int direction_input);
