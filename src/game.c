@@ -1,0 +1,228 @@
+#include <assert.h>
+#include <math.h>
+#include <stdbool.h>
+#include <stdlib.h>
+#include <time.h>
+#include "game.h"
+
+
+
+int tick = 0;
+int initialized = 0;
+
+// ---- Snake ----
+
+/**
+ * Create a snake one cell long, near the middle of the grid.
+ *
+ * @return The new snake, by value (the caller gets its own copy).
+ */
+Snake create_snake(void) {
+    Snake theSnake = {
+        0, // Head starts a 0
+        1, // Size starts at 1
+        {
+            {GRID_SIZE / 2, GRID_SIZE / 2} // Start around the middle
+        }
+    };
+
+    return theSnake;
+}
+
+/**
+ * Wrap a value into the range 0 to maxSize - 1.
+ *
+ * Adding maxSize first is needed because -1 % 8 is -1 in C, not 7.
+ *
+ * @param value   The value to wrap. Must be at least -maxSize.
+ * @param maxSize Size of the range. Must be greater than 0.
+ * @return The wrapped value. For example, warp(-1, 8) is 7 and warp(8, 8) is 0.
+ */
+static int warp(int value, int maxSize) {
+    return (value + maxSize) % maxSize;
+}
+
+int prevMove = 0; // CLAUDE remind me to fix this TODO fix this.
+
+/**
+ * Move the snake one cell, wrapping around the edges of the grid.
+ *
+ * Doesn't check whether the snake hits itself or fills the grid.
+ *
+ * @param snake    The snake to change in place. Must not be NULL.
+ * @param moveType 0 = up, 1 = down, 2 = left, 3 = right. For any other value,
+ *                 the new head lands on the same cell as the old one.
+ * @param grew     true to keep the tail, making the snake one cell longer.
+ */
+void move_snake(Snake *snake,int moveType, bool grew) {
+    
+    // Get old head's position
+    Cell *currentHead = &(snake->points[snake->head]);
+    int newHeadX = currentHead->x;
+    int newHeadY = currentHead->y;
+
+    // Snake can't do a 180
+    if (snake->size > 1) {
+        assert(prevMove > -1);
+        
+    }
+
+    // Calculate new head position
+    if (moveType == 0) {
+        newHeadY -= 1;
+    } else if (moveType == 1) {
+        newHeadY += 1;
+    } else if (moveType == 2) {
+        newHeadX -= 1;
+    } else if (moveType == 3) {
+        newHeadX +=1;
+    }
+
+    // Warp around edges if past bounds
+    newHeadX = warp(newHeadX, GRID_SIZE);
+    newHeadY = warp(newHeadY, GRID_SIZE);
+
+    // Make new head
+    snake->head += 1;
+    snake->head = warp(snake->head, GRID_SIZE * GRID_SIZE);
+    snake->points[snake->head] = (Cell){ newHeadX, newHeadY };
+    
+    // Move tail if needed
+    if (grew) {
+        snake->size += 1;
+        // should check for win here...
+    }
+
+}
+
+// ---- Drawing ----
+
+/**
+ * Given a 2D pixel location and color, modify the correct index in
+ * the 1D pixel array.
+ */
+void draw_pixel(int x, int y, uint32_t color, uint32_t *pixels) {
+    // Make sure we're on the screen
+    assert(x >= 0 && x < SCREEN_WIDTH);
+    assert(y >= 0 && y < SCREEN_HEIGHT);
+
+    // [width * y] + x
+    int pixel_index = (SCREEN_WIDTH * y) + x;
+    pixels[pixel_index] = color;
+}
+
+/**
+ * Draws a 11x11px white square based off of an 16x16 grid
+ * 
+ * @param x value 0-15 representing column
+ * @param y value 0-15 representing row
+ * @param pixels pointer to array of pixels
+ */
+void draw_game_square(int x, int y, uint32_t *pixels) {
+
+    int x0 = x * 11; // MAGIC NUMBER - calculated by SCREEN_WIDGH / GRID_SIZE.
+    int y0 = y * 11;
+
+    for (int j = 0; j < 11; j ++) {
+        for (int i = 0; i < 11; i ++) {
+            draw_pixel(x0 + i, y0 + j, WHITE, pixels);
+        }
+    }
+
+}
+
+/**
+ * Draws a white circle based off of an 16x16 grid
+ * 
+ * @param x value 0-15 representing column
+ * @param y value 0-15 representing row
+ * @param pixels pointer to array of pixels
+ */
+void draw_game_circle(int x, int y, uint32_t *pixels) {
+    // Let's just make it a 9px diameter circle
+    // x^2 + y^2 = r^2
+
+    // Start by finding the center
+    // Top left = (22 * x), (22 * y).  Just add 11 to both?
+    int x_center = (11 * x) + 5;
+    int y_center = (11 * y) + 5;
+
+    // Iterate over every row.
+    for (int y = -4; y <= 4; y ++) {
+        // x^2 = y^2 - r^2 -> x = sqrt(r^2 - y^2)
+        int x = sqrt(16 - (y * y));
+        for (int j = -x; j <= x; j ++) {
+            draw_pixel(x_center + j, y_center + y, WHITE, pixels);
+        }
+    }
+}
+
+// ---- Game loop ----
+
+int should_grow = 0;
+Cell food_position = {3, 3};
+
+/**
+ * Generates a random location.  Tries until it finds an empty position.
+ */
+void generate_random_food_location(Snake *snake) {
+    int x = arc4random_uniform(GRID_SIZE);
+    int y = arc4random_uniform(GRID_SIZE);
+    food_position = (Cell){ x, y };
+
+    // Check for collisions w/ Snake body
+    for (int i = 0; i < snake->size; i ++) {
+
+        int index = snake->head + (GRID_SIZE * GRID_SIZE);
+        index -= i;
+        index = index % (GRID_SIZE * GRID_SIZE);
+
+        Cell snake_part = snake->points[index];
+        if (snake_part.x == x && snake_part.y == y) {
+            generate_random_food_location(snake);
+        }
+    }
+    return;
+}
+
+void update_game_display(uint32_t *pixels, Snake *snake, int direction_input) {
+
+    // First, clear the old image.
+    for (int i = 0; i < (SCREEN_HEIGHT * SCREEN_WIDTH); i ++) {
+        pixels[i] = BLACK;
+    }
+
+    // TODO: check for collision.
+    move_snake(snake, direction_input, should_grow);
+
+    // check for food collision
+    Cell head = snake->points[snake->head];
+    if (head.x == food_position.x && head.y == food_position.y) {
+        should_grow = 1;
+    }
+    
+    if (should_grow == 1) {
+        generate_random_food_location(snake);
+    }
+    
+    // Draw the snake
+    for (int i = 0; i < snake->size; i ++) {
+        // Calculate the index
+        int index = snake->head + (GRID_SIZE * GRID_SIZE);
+        index -= i;
+        index = index % (GRID_SIZE * GRID_SIZE);
+
+        Cell snake_part = snake->points[index];
+        draw_game_square(
+            snake_part.x,
+            snake_part.y,
+            pixels
+        );
+    }
+
+    // Draw food
+    draw_game_circle(food_position.x, food_position.y, pixels);
+    
+    tick ++;
+    should_grow = 0;
+}

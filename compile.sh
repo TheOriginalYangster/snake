@@ -13,8 +13,7 @@ else
     clang $FLAGS -framework Cocoa \
         -framework QuartzCore \
         src/mac_main.m \
-        src/snake-structure/snake-data-structure.c \
-        src/renderer/renderer.c \
+        src/game.c \
         -o build/snake
     ./build/snake
 fi

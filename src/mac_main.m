@@ -1,7 +1,7 @@
 #import <Cocoa/Cocoa.h>
 #include <stdbool.h>
 #import <QuartzCore/QuartzCore.h>
-#include "renderer/renderer.h"
+#include "game.h"
 
 static bool running = true;
 
@@ -33,6 +33,11 @@ static void show_pixels(CALayer *layer) {
 int main(void) {
     CALayer *layer; // declared out here so the game loop can see it
 
+    // Declare game vars
+    double next_tick = CFAbsoluteTimeGetCurrent() + TICK_SECONDS;
+    Snake snake = create_snake();
+    int direction = 0;
+
     @autoreleasepool {
         [NSApplication sharedApplication];
         [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
@@ -50,7 +55,7 @@ int main(void) {
         [[window contentView] setLayer:layer];
         [[window contentView] setWantsLayer:YES];
 
-        update_game_display(pixels);
+        update_game_display(pixels, &snake, direction);
         show_pixels(layer);
         [window center];
         [window makeKeyAndOrderFront:nil];
@@ -59,20 +64,31 @@ int main(void) {
         [NSApp activateIgnoringOtherApps:YES];
     }
 
-    double next_tick = CFAbsoluteTimeGetCurrent() + TICK_SECONDS;
+    
+
     while (running) {
         @autoreleasepool {
             NSEvent *event = [NSApp nextEventMatchingMask:NSEventMaskAny
                                                 untilDate:[NSDate dateWithTimeIntervalSinceReferenceDate:next_tick]
                                                    inMode:NSDefaultRunLoopMode
                                                   dequeue:YES];
-            if (event) [NSApp sendEvent:event];
+
+            if (event && [event type] == NSEventTypeKeyDown) {
+                switch([event keyCode]) {
+                    case 126: direction = 0; break; // up
+                    case 125: direction = 1; break; // down
+                    case 123: direction = 2; break; // left
+                    case 124: direction = 3; break; // right
+                }
+            } else if (event) {
+                [NSApp sendEvent:event];
+            }
 
             double now = CFAbsoluteTimeGetCurrent();
             if (now >= next_tick) {
                 next_tick = now + TICK_SECONDS;
                 // update the game here.
-                update_game_display(pixels);
+                update_game_display(pixels, &snake, direction);
                 show_pixels(layer);
             }
         }
