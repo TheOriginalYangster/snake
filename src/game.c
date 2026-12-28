@@ -45,16 +45,18 @@ static int warp(int value, int maxSize) {
 int prevMove = 0; // CLAUDE remind me to fix this TODO fix this.
 
 /**
- * Move the snake one cell, wrapping around the edges of the grid.
+ * Add a new head one cell over, wrapping around the edges of the grid.
+ *
+ * This makes the snake one cell longer. Call remove_tail() afterwards to move
+ * without growing.
  *
  * Doesn't check whether the snake hits itself or fills the grid.
  *
  * @param snake    The snake to change in place. Must not be NULL.
  * @param moveType 0 = up, 1 = down, 2 = left, 3 = right. For any other value,
  *                 the new head lands on the same cell as the old one.
- * @param grew     true to keep the tail, making the snake one cell longer.
  */
-void move_snake(Snake *snake,int moveType, bool grew) {
+void add_head(Snake *snake, int moveType) {
     
     // Get old head's position
     Cell *currentHead = &(snake->points[snake->head]);
@@ -86,13 +88,18 @@ void move_snake(Snake *snake,int moveType, bool grew) {
     snake->head += 1;
     snake->head = warp(snake->head, GRID_SIZE * GRID_SIZE);
     snake->points[snake->head] = (Cell){ newHeadX, newHeadY };
-    
-    // Move tail if needed
-    if (grew) {
-        snake->size += 1;
-        // should check for win here...
-    }
+    snake->size += 1;
+    // should check for win here...
+}
 
+/**
+ * Drop the snake's last cell, making it one cell shorter.
+ *
+ * @param snake The snake to change in place. Must be longer than one cell.
+ */
+void remove_tail(Snake *snake) {
+    assert(snake->size > 1);
+    snake->size -= 1;
 }
 
 // ---- Drawing ----
@@ -159,7 +166,6 @@ void draw_game_circle(int x, int y, uint32_t *pixels) {
 
 // ---- Game loop ----
 
-int should_grow = 0;
 Cell food_position = {3, 3};
 
 /**
@@ -193,16 +199,14 @@ void update_game_display(uint32_t *pixels, Snake *snake, int direction_input) {
     }
 
     // TODO: check for collision.
-    move_snake(snake, direction_input, should_grow);
+    add_head(snake, direction_input);
 
-    // check for food collision
+    // If it ate, keep the tail so it grows. Otherwise drop the tail.
     Cell head = snake->points[snake->head];
     if (head.x == food_position.x && head.y == food_position.y) {
-        should_grow = 1;
-    }
-    
-    if (should_grow == 1) {
         generate_random_food_location(snake);
+    } else {
+        remove_tail(snake);
     }
     
     // Draw the snake
@@ -224,5 +228,4 @@ void update_game_display(uint32_t *pixels, Snake *snake, int direction_input) {
     draw_game_circle(food_position.x, food_position.y, pixels);
     
     tick ++;
-    should_grow = 0;
 }
