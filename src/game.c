@@ -280,7 +280,7 @@ void update_game_display(uint32_t *pixels, Snake *snake, int direction_input) {
     }
     
     // Draw the snake
-    for (int i = 0; i < snake->size; i ++) {
+    for (int i = 0; i < snake->size - 1; i ++) {
         // Calculate the index
         int index = snake->head + (GRID_SIZE * GRID_SIZE);
         index -= i;
