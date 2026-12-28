@@ -42,8 +42,26 @@ static int warp(int value, int maxSize) {
     return (value + maxSize) % maxSize;
 }
 
-int prevMove = 0; // CLAUDE remind me to fix this TODO fix this.
+int prevMove = -1;
 
+static Cell move_cell_position(Cell cell, int moveType) {
+    // Calculate new head position
+    if (moveType == 0) {
+        cell.y -= 1;
+    } else if (moveType == 1) {
+        cell.y += 1;
+    } else if (moveType == 2) {
+        cell.x -= 1;
+    } else if (moveType == 3) {
+        cell.x +=1;
+    }
+
+    // Warp around edges if past bounds
+    cell.y = warp(cell.y, GRID_SIZE);
+    cell.x = warp(cell.x, GRID_SIZE);
+
+    return cell;
+}
 /**
  * Add a new head one cell over, wrapping around the edges of the grid.
  *
@@ -59,35 +77,27 @@ int prevMove = 0; // CLAUDE remind me to fix this TODO fix this.
 void add_head(Snake *snake, int moveType) {
     
     // Get old head's position
-    Cell *currentHead = &(snake->points[snake->head]);
-    int newHeadX = currentHead->x;
-    int newHeadY = currentHead->y;
+    Cell currentHead = snake->points[snake->head];
+    int neckIndex = warp(snake->head - 1, GRID_SIZE * GRID_SIZE);
+    Cell currentNeck = snake->points[neckIndex];
+
+    Cell new_head = move_cell_position(currentHead, moveType);
 
     // Snake can't do a 180
     if (snake->size > 1) {
         assert(prevMove > -1);
-        
+        if (new_head.x == currentNeck.x && new_head.y == currentNeck.y) {
+            moveType = prevMove;
+            new_head = move_cell_position(currentHead, moveType);
+        }
     }
 
-    // Calculate new head position
-    if (moveType == 0) {
-        newHeadY -= 1;
-    } else if (moveType == 1) {
-        newHeadY += 1;
-    } else if (moveType == 2) {
-        newHeadX -= 1;
-    } else if (moveType == 3) {
-        newHeadX +=1;
-    }
-
-    // Warp around edges if past bounds
-    newHeadX = warp(newHeadX, GRID_SIZE);
-    newHeadY = warp(newHeadY, GRID_SIZE);
+    prevMove = moveType;
 
     // Make new head
     snake->head += 1;
     snake->head = warp(snake->head, GRID_SIZE * GRID_SIZE);
-    snake->points[snake->head] = (Cell){ newHeadX, newHeadY };
+    snake->points[snake->head] = new_head;
     snake->size += 1;
     // should check for win here...
 }
